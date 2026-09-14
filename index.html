@@ -13,6 +13,7 @@
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
 
   <!-- Primary SEO Meta Tags -->
   <title>Photographe Scolaire B2B Paris & IDF | Tagada Studio</title>
@@ -772,6 +773,10 @@
           </p>
 
           <form id="lead-magnet-form" class="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto pt-2" novalidate>
+            <!-- Honeypot Anti-Spam Lead Magnet -->
+            <div class="hidden" aria-hidden="true" style="display:none !important; position:absolute; left:-9999px;">
+              <input type="text" id="lm-honey-trap" name="contact_lead_hp" tabindex="-1" autocomplete="off" />
+            </div>
             <label for="lm-email-input" class="sr-only">Votre adresse email professionnelle</label>
             <input type="email" id="lm-email-input" aria-label="Votre adresse email professionnelle" required placeholder="Votre adresse email professionnelle" class="flex-1 px-5 py-3.5 rounded-full border border-white/20 text-ink text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-dark shadow-inner" />
             <button type="submit" id="btn-lm-submit" class="px-7 py-3.5 rounded-full bg-white text-forest text-sm font-bold shadow-lg hover:bg-stone-dark transition-all flex items-center justify-center gap-2 flex-shrink-0">
@@ -830,6 +835,10 @@
 
             <!-- FORMULAIRE EXPRESS (4 CHAMPS) -->
             <form id="express-form" class="space-y-4 mb-6" method="POST">
+              <!-- Honeypot Anti-Spam Express Form -->
+              <div class="hidden" aria-hidden="true" style="display:none !important; position:absolute; left:-9999px;">
+                <input type="text" id="express-honey-trap" name="website_fake_field" tabindex="-1" autocomplete="off" />
+              </div>
               <p class="text-xs text-gray-500 mb-2">Directeurs d'écoles & présidents de clubs : recevez votre devis personnalisé sous 24h avec seulement 4 informations.</p>
               
               <div>
@@ -1439,9 +1448,24 @@
       });
     }
 
+    const expressPageLoadTime = Date.now();
     if (expressForm) {
       expressForm.addEventListener('submit', (e) => {
         e.preventDefault();
+
+        // 1. Honeypot check
+        const expressHoney = document.getElementById('express-honey-trap');
+        if (expressHoney && expressHoney.value.trim() !== '') {
+          console.warn('Spam detected via express honeypot.');
+          return;
+        }
+
+        // 2. Time check (< 2,5s => bot)
+        if (Date.now() - expressPageLoadTime < 2500) {
+          console.warn('Spam detected (express form submitted too fast).');
+          return;
+        }
+
         if (typeof gtag === 'function') {
           gtag('event', 'generate_lead', {
             'event_category': 'Devis',
@@ -1516,6 +1540,13 @@
     if (lmForm) {
       lmForm.addEventListener('submit', function(e) {
         e.preventDefault();
+
+        // Honeypot check
+        const lmHoney = document.getElementById('lm-honey-trap');
+        if (lmHoney && lmHoney.value.trim() !== '') {
+          return;
+        }
+
         const emailVal = lmEmail.value.trim();
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -1525,12 +1556,11 @@
         }
         if (lmError) lmError.classList.add('hidden');
 
-        // GA4 Event: lead_magnet_download
+        // GA4 Event: lead_magnet_download (100% conforme RGPD : aucune donnée PII)
         if (typeof gtag === 'function') {
           gtag('event', 'lead_magnet_download', {
             'event_category': 'Lead Magnet',
-            'event_label': 'Checklist Photo Classe PDF',
-            'lead_email': emailVal
+            'event_label': 'Checklist Photo Classe PDF'
           });
         }
 

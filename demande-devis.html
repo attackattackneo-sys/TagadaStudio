@@ -12,6 +12,7 @@
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
 
   <!-- Primary SEO Meta Tags -->
   <title>Demande de Devis Photo Scolaire | Tagada Studio</title>
@@ -270,6 +271,11 @@
 
           <!-- Formulaire interactif 4 champs -->
           <form id="express-devis-form" class="space-y-6" novalidate>
+            <!-- Honeypot Anti-Spam (invisible pour les humains) -->
+            <div class="hidden" aria-hidden="true" style="display:none !important; position:absolute; left:-9999px;">
+              <label for="field-honey-trap">Ne pas renseigner ce champ</label>
+              <input type="text" id="field-honey-trap" name="website_url_hp" tabindex="-1" autocomplete="off" />
+            </div>
             <!-- Champ 1 : Nom école -->
             <div>
               <label for="field-ecole" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
@@ -386,6 +392,10 @@
 
           <!-- Formulaire Email uniquement -->
           <form id="lead-magnet-form" class="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto pt-2" novalidate>
+            <!-- Honeypot Anti-Spam Lead Magnet -->
+            <div class="hidden" aria-hidden="true" style="display:none !important; position:absolute; left:-9999px;">
+              <input type="text" id="lm-honey-trap" name="b_url_fake" tabindex="-1" autocomplete="off" />
+            </div>
             <label for="lm-email-input" class="sr-only">Votre adresse email professionnelle</label>
             <input type="email" id="lm-email-input" aria-label="Votre adresse email professionnelle" required placeholder="Votre adresse email professionnelle" class="flex-1 px-5 py-3.5 rounded-full border border-white/20 text-ink text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-dark shadow-inner" />
             <button type="submit" id="btn-lm-submit" class="px-7 py-3.5 rounded-full bg-white text-forest text-sm font-bold shadow-lg hover:bg-stone-dark transition-all flex items-center justify-center gap-2 flex-shrink-0">
@@ -601,7 +611,7 @@
     });
 
     // -------------------------------------------------------------
-    // Formulaire Devis Express 4 Champs (Validation & Confirmation)
+    // Formulaire Devis Express 4 Champs (Validation & Confirmation Sécurisées)
     // -------------------------------------------------------------
     const devisForm = document.getElementById('express-devis-form');
     const devisSuccessBox = document.getElementById('devis-success-box');
@@ -609,10 +619,24 @@
     const btnText = document.getElementById('btn-text');
     const btnSpinner = document.getElementById('btn-spinner');
     const btnIcon = document.getElementById('btn-icon');
+    const pageInitTime = Date.now();
 
     if (devisForm) {
       devisForm.addEventListener('submit', function(e) {
         e.preventDefault();
+
+        // 1. Contrôle Anti-Spam Honeypot (si rempli => bot)
+        const honeyTrap = document.getElementById('field-honey-trap');
+        if (honeyTrap && honeyTrap.value.trim() !== '') {
+          console.warn('Spam submission detected via honeypot.');
+          return;
+        }
+
+        // 2. Contrôle Anti-Spam Temporel (< 2,5s => bot automatisé)
+        if (Date.now() - pageInitTime < 2500) {
+          console.warn('Spam submission detected (too fast).');
+          return;
+        }
 
         // Récupération des valeurs
         const ecole = document.getElementById('field-ecole').value.trim();
@@ -699,7 +723,7 @@
     }
 
     // -------------------------------------------------------------
-    // Formulaire Lead Magnet Capture Email (Livraison PDF & GA4)
+    // Formulaire Lead Magnet Capture Email (Livraison PDF & GA4 RGPD)
     // -------------------------------------------------------------
     const lmForm = document.getElementById('lead-magnet-form');
     const lmEmail = document.getElementById('lm-email-input');
@@ -710,6 +734,13 @@
     if (lmForm) {
       lmForm.addEventListener('submit', function(e) {
         e.preventDefault();
+
+        // Honeypot Lead Magnet
+        const lmHoneyTrap = document.getElementById('lm-honey-trap');
+        if (lmHoneyTrap && lmHoneyTrap.value.trim() !== '') {
+          return;
+        }
+
         const emailVal = lmEmail.value.trim();
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -719,12 +750,11 @@
         }
         lmError.classList.add('hidden');
 
-        // GA4 Event: lead_magnet_download
+        // GA4 Event: lead_magnet_download (100% conforme RGPD : aucune donnée PII transmise)
         if (typeof gtag === 'function') {
           gtag('event', 'lead_magnet_download', {
             'event_category': 'Lead Magnet',
-            'event_label': 'Checklist Photo Classe PDF',
-            'lead_email': emailVal
+            'event_label': 'Checklist Photo Classe PDF'
           });
         }
 

@@ -1,0 +1,22 @@
+# Fichiers d'environnement et secrets
+.env
+.env.*
+*.local
+
+# Logs et sauvegardes
+*.log
+*.bak
+*.tmp
+*.sql
+
+# Fichiers systèmes
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dépendances éventuelles
+node_modules/
+dist/
+_site/
+.jekyll-cache/
+.jekyll-metadata

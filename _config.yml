@@ -1,0 +1,16 @@
+# Configuration Jekyll / GitHub Pages
+# Exclusion stricte des fichiers documentaires internes et sensibles du site public servi
+
+exclude:
+  - DEV_NOTES.md
+  - AUDIT.md
+  - VALIDATION.md
+  - "Cahier des Charges - Tagada Studio.md"
+  - "prompt ultra-précis.md"
+  - SECURITY_AUDIT.md
+  - docs/
+  - .htaccess
+  - web.config
+  - "*.log"
+  - "*.sh"
+  - "*.bak"

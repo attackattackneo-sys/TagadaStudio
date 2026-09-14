@@ -1,8 +1,78 @@
 # ==============================================================================
-# Tagada Studio - Configuration Performance & Cache Navigateur
+# Tagada Studio - Configuration Sécurité, Performance & Cache
 # ==============================================================================
 
-# 1. Activation de la compression Gzip / Deflate
+# ------------------------------------------------------------------------------
+# 1. Protection des Fichiers Sensibles & Dossiers
+# ------------------------------------------------------------------------------
+# Désactivation du listage des répertoires
+Options -Indexes
+
+# Bloquer l'accès direct aux fichiers sensibles (Markdown, configs, logs, sources)
+<FilesMatch "(?i)\.(md|config|htaccess|htpasswd|git|env|bak|sql|log|sh|yml|yaml|json|lock)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# ------------------------------------------------------------------------------
+# 2. Filtrage des Bad Bots, Scrapers IA & Aspirateurs Malveillants
+# ------------------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Whitelist explicite des moteurs de recherche légitimes (SEO garanti)
+  RewriteCond %{HTTP_USER_AGENT} (Googlebot|Googlebot-Image|Googlebot-Mobile|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|Applebot|Qwantify) [NC]
+  RewriteRule .* - [L]
+
+  # Blocage des bots d'IA générative et scrapers de contenu connus
+  RewriteCond %{HTTP_USER_AGENT} (GPTBot|ChatGPT-User|ClaudeBot|Claude-Web|anthropic-ai|CCBot|Bytespider|PerplexityBot|Google-Extended|Diffbot|FacebookBot|Meta-ExternalAgent|Amazonbot|cohere-ai|Omgilibot|Timpibot|ImagesiftBot|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot) [NC]
+  RewriteRule .* - [F,L]
+</IfModule>
+
+# ------------------------------------------------------------------------------
+# 3. En-têtes HTTP de Sécurité (mod_headers)
+# ------------------------------------------------------------------------------
+<IfModule mod_headers.c>
+  # HSTS : Forcer HTTPS pendant 2 ans avec sous-domaines et préchargement
+  Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+
+  # Anti-MIME-sniffing
+  Header always set X-Content-Type-Options "nosniff"
+
+  # Anti-Clickjacking
+  Header always set X-Frame-Options "SAMEORIGIN"
+
+  # Politique de Referrer (protection des URLs complètes)
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # Isolation d'origine
+  Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+
+  # Restriction stricte des fonctionnalités matérielles du navigateur
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), display-capture=()"
+
+  # Content Security Policy (CSP) - Robuste, calibrée pour CDN Tailwind, Google Fonts & GA4
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com https://stats.g.doubleclick.net https://*.google.com; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://stats.g.doubleclick.net https://www.fotostudio.io; form-action 'self' https://www.fotostudio.io; frame-ancestors 'self'; base-uri 'self';"
+
+  # Cache statique agressif pour médias et assets immuables
+  <FilesMatch "\.(ico|jpe?g|png|gif|webp|svg|css|js|woff2?|ttf|pdf)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # Cache court pour HTML
+  <FilesMatch "\.(html|htm)$">
+    Header set Cache-Control "public, max-age=86400, must-revalidate"
+  </FilesMatch>
+</IfModule>
+
+# ------------------------------------------------------------------------------
+# 4. Activation de la compression Gzip / Deflate
+# ------------------------------------------------------------------------------
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html
   AddOutputFilterByType DEFLATE text/css
@@ -18,7 +88,9 @@
   AddOutputFilterByType DEFLATE image/svg+xml
 </IfModule>
 
-# 2. Expiration et Cache Navigateur (mod_expires)
+# ------------------------------------------------------------------------------
+# 5. Expiration et Cache Navigateur (mod_expires)
+# ------------------------------------------------------------------------------
 <IfModule mod_expires.c>
   ExpiresActive On
   ExpiresDefault "access plus 1 month"
@@ -54,26 +126,12 @@
   ExpiresByType application/pdf "access plus 1 month"
 </IfModule>
 
-# 3. En-têtes HTTP de Cache (mod_headers)
-<IfModule mod_headers.c>
-  # Cache statique agressif pour médias et assets
-  <FilesMatch "\.(ico|jpe?g|png|gif|webp|svg|css|js|woff2?|ttf|pdf)$">
-    Header set Cache-Control "public, max-age=31536000, immutable"
-  </FilesMatch>
-
-  # Cache court pour HTML
-  <FilesMatch "\.(html|htm)$">
-    Header set Cache-Control "public, max-age=86400, must-revalidate"
-  </FilesMatch>
-
-  # Sécurité
-  Header set X-Content-Type-Options "nosniff"
-  Header set X-Frame-Options "SAMEORIGIN"
-  Header set Referrer-Policy "strict-origin-when-cross-origin"
-</IfModule>
-
-# 4. Encodage UTF-8 par défaut
+# ------------------------------------------------------------------------------
+# 6. Encodage UTF-8 par défaut
+# ------------------------------------------------------------------------------
 AddDefaultCharset UTF-8
 
-# 5. Redirection des erreurs
+# ------------------------------------------------------------------------------
+# 7. Redirection des erreurs
+# ------------------------------------------------------------------------------
 ErrorDocument 404 /404.html
