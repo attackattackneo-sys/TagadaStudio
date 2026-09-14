@@ -1,4 +1,7 @@
 User-agent: *
+Disallow: /admin/
+Disallow: /private/
+Disallow: /tmp/
 Allow: /
 
 Sitemap: https://tagadastudio.fr/sitemap.xml
